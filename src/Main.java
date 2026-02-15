@@ -1,227 +1,136 @@
-import java.util.*;
+import java.util.Scanner;
 
-// =======================
-// ORDER (SRP)
-// =======================
+// ===== 1) Интерфейс продукта =====
+// Общий интерфейс для всех типов документов.
+// Каждый документ обязан реализовать метод open().
+interface Document {
+    void open();
+}
 
-class OrderItem {
-    private String name;
-    private int quantity;
-    private double price;
+// ===== 2) Конкретные продукты =====
 
-    public OrderItem(String name, int quantity, double price) {
-        this.name = name;
-        this.quantity = quantity;
-        this.price = price;
-    }
-
-    public double getTotalPrice() {
-        return quantity * price;
+// Класс Report (Отчет)
+class Report implements Document {
+    @Override
+    public void open() {
+        System.out.println("Открыт документ: Report (Отчет)");
     }
 }
 
-class Order {
-    private List<OrderItem> items = new ArrayList<>();
-    private IPayment payment;
-    private IDelivery delivery;
-
-    public void addItem(OrderItem item) {
-        items.add(item);
-    }
-
-    public List<OrderItem> getItems() {
-        return items;
-    }
-
-    public void setPayment(IPayment payment) {
-        this.payment = payment;
-    }
-
-    public void setDelivery(IDelivery delivery) {
-        this.delivery = delivery;
-    }
-
-    public IPayment getPayment() {
-        return payment;
-    }
-
-    public IDelivery getDelivery() {
-        return delivery;
+// Класс Resume (Резюме)
+class Resume implements Document {
+    @Override
+    public void open() {
+        System.out.println("Открыт документ: Resume (Резюме)");
     }
 }
 
-// =======================
-// PAYMENT (OCP, LSP, DIP)
-// =======================
-
-interface IPayment {
-    void processPayment(double amount);
-}
-
-class CreditCardPayment implements IPayment {
-    public void processPayment(double amount) {
-        System.out.println("Paid " + amount + " using Credit Card");
+// Класс Letter (Письмо)
+class Letter implements Document {
+    @Override
+    public void open() {
+        System.out.println("Открыт документ: Letter (Письмо)");
     }
 }
 
-class PayPalPayment implements IPayment {
-    public void processPayment(double amount) {
-        System.out.println("Paid " + amount + " using PayPal");
+// Дополнительный тип документа — Invoice (Счет)
+class Invoice implements Document {
+    @Override
+    public void open() {
+        System.out.println("Открыт документ: Invoice (Счет)");
     }
 }
 
-class BankTransferPayment implements IPayment {
-    public void processPayment(double amount) {
-        System.out.println("Paid " + amount + " using Bank Transfer");
+// ===== 3) Абстрактный создатель (Creator) =====
+// Здесь объявляется фабричный метод createDocument(),
+// который будет реализован в подклассах.
+abstract class DocumentCreator {
+
+    // Фабричный метод — отвечает за создание объекта
+    public abstract Document createDocument();
+
+    // Общая логика работы с документом
+    // Сначала создаем документ через фабричный метод,
+    // затем вызываем его метод open()
+    public void openDocument() {
+        Document doc = createDocument();
+        doc.open();
     }
 }
 
-// =======================
-// DELIVERY (OCP, LSP, DIP)
-// =======================
+// ===== 4) Конкретные создатели (Concrete Creators) =====
 
-interface IDelivery {
-    void deliverOrder(Order order);
-}
-
-class CourierDelivery implements IDelivery {
-    public void deliverOrder(Order order) {
-        System.out.println("Order delivered by Courier");
+// Фабрика для создания Report
+class ReportCreator extends DocumentCreator {
+    @Override
+    public Document createDocument() {
+        return new Report();
     }
 }
 
-class PostDelivery implements IDelivery {
-    public void deliverOrder(Order order) {
-        System.out.println("Order delivered by Post");
+// Фабрика для создания Resume
+class ResumeCreator extends DocumentCreator {
+    @Override
+    public Document createDocument() {
+        return new Resume();
     }
 }
 
-class PickUpPointDelivery implements IDelivery {
-    public void deliverOrder(Order order) {
-        System.out.println("Order delivered to Pick-up Point");
+// Фабрика для создания Letter
+class LetterCreator extends DocumentCreator {
+    @Override
+    public Document createDocument() {
+        return new Letter();
     }
 }
 
-// =======================
-// NOTIFICATIONS (ISP, DIP)
-// =======================
-
-interface INotification {
-    void sendNotification(String message);
-}
-
-class EmailNotification implements INotification {
-    public void sendNotification(String message) {
-        System.out.println("Email notification: " + message);
+// Фабрика для создания Invoice
+class InvoiceCreator extends DocumentCreator {
+    @Override
+    public Document createDocument() {
+        return new Invoice();
     }
 }
 
-class SmsNotification implements INotification {
-    public void sendNotification(String message) {
-        System.out.println("SMS notification: " + message);
-    }
-}
-
-// =======================
-// DISCOUNTS (OCP)
-// =======================
-
-interface DiscountRule {
-    double apply(double totalAmount);
-}
-
-class PercentageDiscount implements DiscountRule {
-    public double apply(double totalAmount) {
-        return totalAmount * 0.9; // 10% discount
-    }
-}
-
-class FixedDiscount implements DiscountRule {
-    public double apply(double totalAmount) {
-        return totalAmount - 20;
-    }
-}
-
-class DiscountCalculator {
-    private List<DiscountRule> rules = new ArrayList<>();
-
-    public void addRule(DiscountRule rule) {
-        rules.add(rule);
-    }
-
-    public double calculate(double amount) {
-        double result = amount;
-        for (DiscountRule rule : rules) {
-            result = rule.apply(result);
-        }
-        return result;
-    }
-}
-
-// =======================
-// SERVICES (SRP, DIP)
-// =======================
-
-class OrderPriceService {
-    public double calculateTotal(Order order) {
-        double total = 0;
-        for (OrderItem item : order.getItems()) {
-            total += item.getTotalPrice();
-        }
-        return total;
-    }
-}
-
-class NotificationService {
-    private List<INotification> notifications;
-
-    public NotificationService(List<INotification> notifications) {
-        this.notifications = notifications;
-    }
-
-    public void notifyClient(String message) {
-        for (INotification notification : notifications) {
-            notification.sendNotification(message);
-        }
-    }
-}
-
-// =======================
-// MAIN (Usage example)
-// =======================
-
+// ===== 5) Тестирование в основном классе =====
 public class Main {
     public static void main(String[] args) {
 
-        // Create order
-        Order order = new Order();
-        order.addItem(new OrderItem("Laptop", 1, 800));
-        order.addItem(new OrderItem("Mouse", 2, 50));
+        Scanner scanner = new Scanner(System.in);
 
-        // Calculate base price
-        OrderPriceService priceService = new OrderPriceService();
-        double total = priceService.calculateTotal(order);
+        // Пользователь выбирает тип документа
+        System.out.println("Выберите тип документа: report | resume | letter | invoice");
+        System.out.print("Введите тип: ");
+        String input = scanner.nextLine().trim().toLowerCase();
 
-        // Apply discounts
-        DiscountCalculator discountCalculator = new DiscountCalculator();
-        discountCalculator.addRule(new PercentageDiscount());
-        double finalPrice = discountCalculator.calculate(total);
+        DocumentCreator creator = null;
 
-        // Payment & delivery
-        order.setPayment(new CreditCardPayment());
-        order.setDelivery(new CourierDelivery());
+        // Динамический выбор фабрики на основе ввода пользователя
+        switch (input) {
+            case "report":
+                creator = new ReportCreator();
+                break;
 
-        order.getPayment().processPayment(finalPrice);
-        order.getDelivery().deliverOrder(order);
+            case "resume":
+                creator = new ResumeCreator();
+                break;
 
-        // Notifications
-        List<INotification> notifications = new ArrayList<>();
-        notifications.add(new EmailNotification());
-        notifications.add(new SmsNotification());
+            case "letter":
+                creator = new LetterCreator();
+                break;
 
-        NotificationService notificationService =
-                new NotificationService(notifications);
+            case "invoice":
+                creator = new InvoiceCreator();
+                break;
 
-        notificationService.notifyClient("Your order has been successfully processed!");
+            default:
+                System.out.println("Ошибка: неизвестный тип документа.");
+                return;
+        }
+
+        // Создание и открытие документа через фабричный метод
+        creator.openDocument();
+
+        scanner.close();
     }
 }
